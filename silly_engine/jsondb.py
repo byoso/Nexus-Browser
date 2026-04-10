@@ -336,6 +336,19 @@ class Collection(Generic[OutputModel]):
         self._autosave()
         return self._output_model_format(item)
 
+    def insert_or_replace(self, input_data: dict | Any | OutputModel, _id=None) -> Item | OutputModel:
+        """Insert a new item or replace it when the id already exists."""
+        if is_dataclass(input_data) and not isinstance(input_data, type):
+            input_data = asdict(input_data)
+
+        if _id is not None:
+            input_data["_id"] = _id
+
+        if isinstance(input_data, dict) and input_data.get("_id") in self.data:
+            return self.update(input_data, _id=input_data.get("_id"))
+
+        return self.insert(input_data, _id=input_data.get("_id") if isinstance(input_data, dict) else None)
+
     def delete(self, input_data: dict | Item | OutputModel | str, _id=None) -> str:
         """Delete an item from the collection
         e.g: self.delete({"_id": "item_id"} | item_instance | "item_id")
